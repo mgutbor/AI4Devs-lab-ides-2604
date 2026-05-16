@@ -60,8 +60,6 @@ test.describe('Candidate creation flow', () => {
     });
 
     const body = await createResponse.json();
-    await expect(
-      page.getByText(new RegExp(body.candidateId, 'i')),
-    ).toBeVisible();
+    await expect(page.getByText(body.candidateId)).toBeVisible();
   });
 });

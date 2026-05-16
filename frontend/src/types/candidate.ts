@@ -2,14 +2,14 @@ export interface EducationEntry {
   institution: string;
   degree: string;
   startDate: string;
-  endDate: string;
+  endDate?: string | null;
 }
 
 export interface ExperienceEntry {
   company: string;
   position: string;
   startDate: string;
-  endDate: string;
+  endDate?: string | null;
   current: boolean;
 }
 

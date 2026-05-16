@@ -36,7 +36,14 @@ const request = async (
   url: string,
   init: RequestInit,
 ): Promise<ApiResponse> => {
-  const response = await fetch(url, init);
+  let response: Response;
+
+  try {
+    response = await fetch(url, init);
+  } catch {
+    throw new ApiError(503, 'Unable to connect to server');
+  }
+
   const data = await parseResponse(response);
 
   if (!response.ok) {

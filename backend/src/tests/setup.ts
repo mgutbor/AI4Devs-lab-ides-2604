@@ -21,7 +21,14 @@ beforeAll(async () => {
   try {
     await prisma.$queryRaw`SELECT 1`;
     isTestDatabaseAvailable = true;
-  } catch {
+  } catch (error) {
+    if (process.env.CI) {
+      const detail = error instanceof Error ? `: ${error.message}` : '';
+      throw new Error(
+        `Database is unavailable in CI. Ensure PostgreSQL is running and DATABASE_URL is set${detail}`,
+      );
+    }
+
     isTestDatabaseAvailable = false;
     console.warn(
       'Database unavailable — persistence checks will be skipped. Start PostgreSQL with docker compose.',

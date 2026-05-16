@@ -1,4 +1,16 @@
+
 import { defineConfig, devices } from '@playwright/test';
+import dotenv from 'dotenv';
+
+dotenv.config({ path: '../backend/.env' });
+
+const databaseUrl = process.env.DATABASE_URL;
+
+if (!databaseUrl) {
+  throw new Error(
+    'DATABASE_URL is required for Playwright E2E tests. Add it to backend/.env or export it.'
+  );
+}
 
 const reuseExistingServer = !process.env.CI;
 
@@ -28,9 +40,7 @@ export default defineConfig({
       timeout: 120_000,
       env: {
         ...process.env,
-        DATABASE_URL:
-          process.env.DATABASE_URL ??
-          'postgresql://LTIdbUser:D1ymf8wyQEGthFR1E9xhCq@localhost:5432/LTIdb',
+        DATABASE_URL: databaseUrl,
       },
     },
     {

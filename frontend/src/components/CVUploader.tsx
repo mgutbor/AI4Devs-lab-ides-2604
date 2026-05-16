@@ -142,6 +142,7 @@ const CVUploader: React.FC<CVUploaderProps> = ({
         role="button"
         tabIndex={isDisabled ? -1 : 0}
         aria-label="Upload CV file"
+        aria-disabled={isDisabled}
         aria-busy={uploading}
         onDrop={onDrop}
         onDragOver={onDragOver}
@@ -178,6 +179,7 @@ const CVUploader: React.FC<CVUploaderProps> = ({
           className="btn btn-secondary btn-small"
           onClick={handleRemove}
           disabled={disabled}
+          aria-disabled="true"
         >
           Remove CV
         </button>
