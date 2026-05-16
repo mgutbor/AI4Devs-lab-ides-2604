@@ -1,0 +1,120 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+env:
+  DATABASE_URL: postgresql://postgres:postgres@localhost:5432/testdb
+  REACT_APP_API_BASE_URL: http://localhost:3010
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: testdb
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d testdb"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm install
+
+      - name: Generate Prisma client
+        working-directory: backend
+        run: npx prisma generate
+
+      - name: Apply database migrations
+        working-directory: backend
+        run: npx prisma migrate deploy
+
+      - name: Run backend tests
+        id: backend-tests
+        working-directory: backend
+        run: npm test -- --coverage
+
+      - name: Upload backend coverage report
+        if: always() && steps.backend-tests.outcome != 'skipped'
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage-report
+          path: backend/coverage/
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm install
+
+      - name: Run frontend unit tests
+        id: frontend-unit-tests
+        working-directory: frontend
+        run: npm test -- --watchAll=false --coverage
+
+      - name: Upload frontend coverage report
+        if: always() && steps.frontend-unit-tests.outcome != 'skipped'
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-coverage-report
+          path: frontend/coverage/
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Install Playwright browsers
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: Start backend server
+        working-directory: backend
+        run: npm run dev &
+
+      - name: Start frontend server
+        working-directory: frontend
+        env:
+          BROWSER: none
+          REACT_APP_API_BASE_URL: http://localhost:3010
+        run: npm start &
+
+      - name: Wait for services
+        run: npx wait-on@7.2.0 http://localhost:3010 http://localhost:3000 -t 120000 -v
+
+      - name: Run Playwright E2E tests
+        id: playwright
+        working-directory: frontend
+        # Unset CI so Playwright reuses the manually started servers (reuseExistingServer: true).
+        run: env -u CI npm run test:e2e
+
+      - name: Upload Playwright failure artifacts
+        if: steps.playwright.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-e2e-artifacts
+          path: |
+            frontend/test-results/
+            frontend/playwright-report/
+          retention-days: 14
+          if-no-files-found: ignore

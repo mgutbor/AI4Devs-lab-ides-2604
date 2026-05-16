@@ -4,13 +4,14 @@
 **/.env.example
 **/node_modules
 **/prompts_master.md
+**/uploads
 
 # other dependencies
 /.pnp
 .pnp.js
 
 # testing
-/coverage
+**/coverage
 
 # production
 **/build

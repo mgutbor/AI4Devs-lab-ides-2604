@@ -2,8 +2,10 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import App from '../App';
 
-test('renders learn react link', () => {
+test('renders dashboard with Add Candidate button', () => {
   render(<App />);
-  const linkElement = screen.getByText(/learn react/i);
-  expect(linkElement).toBeInTheDocument();
+  expect(screen.getByText(/LTI Talent Tracking/i)).toBeInTheDocument();
+  expect(
+    screen.getByRole('button', { name: /add candidate/i }),
+  ).toBeInTheDocument();
 });
